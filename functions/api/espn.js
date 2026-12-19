@@ -3,31 +3,43 @@ export async function onRequest(context) {
   const sport = url.searchParams.get("sport") || "basketball";
   const league = url.searchParams.get("league") || "nba";
 
-  // Helper para maging YYYYMMDD format ang date
-  const formatDate = (date) => {
-    const y = date.getUTCFullYear();
-    const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-    const d = String(date.getUTCDate()).padStart(2, "0");
+  // Helper para maging YYYYMMDD format gamit ang Philippine Time (Asia/Manila, UTC+8)
+  const formatPHDate = (date) => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === "year").value;
+    const m = parts.find((p) => p.type === "month").value;
+    const d = parts.find((p) => p.type === "day").value;
     return `${y}${m}${d}`;
   };
 
-  const today = new Date();
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+  const now = new Date();
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-  const todayStr = formatDate(today);
-  const tomorrowStr = formatDate(tomorrow);
+  const todayStr = formatPHDate(now);
+  const tomorrowStr = formatPHDate(tomorrow);
 
   const baseUrl = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/scoreboard`;
 
-  try {
-    // Sabay na kunin ang Today at Tomorrow
-    const [resToday, resTomorrow] = await Promise.all([
-      fetch(`${baseUrl}?dates=${todayStr}`),
-      fetch(`${baseUrl}?dates=${tomorrowStr}`),
-    ]);
+  const fetchBoard = async (dateStr) => {
+    const res = await fetch(`${baseUrl}?dates=${dateStr}`, {
+      cf: { cacheTtl: 30, cacheEverything: true },
+      headers: { "User-Agent": "MARVENPICKS-v3/1.0" },
+    });
+    if (!res.ok) return { events: [] };
+    return res.json();
+  };
 
-    const dataToday = await resToday.json();
-    const dataTomorrow = await resTomorrow.json();
+  try {
+    // Sabay na kunin ang Today at Tomorrow (Philippine Time)
+    const [dataToday, dataTomorrow] = await Promise.all([
+      fetchBoard(todayStr),
+      fetchBoard(tomorrowStr),
+    ]);
 
     const eventsToday = dataToday.events || [];
     const eventsTomorrow = dataTomorrow.events || [];
@@ -35,7 +47,7 @@ export async function onRequest(context) {
     // Pagsamahin ang events at tanggalin ang duplicates gamit ang event.id
     const seen = new Set();
     const combinedEvents = [...eventsToday, ...eventsTomorrow].filter((ev) => {
-      if (!ev || seen.has(ev.id)) return false;
+      if (!ev || !ev.id || seen.has(ev.id)) return false;
       seen.add(ev.id);
       return true;
     });
@@ -43,13 +55,18 @@ export async function onRequest(context) {
     const merged = {
       ...dataToday,
       events: combinedEvents,
+      meta: {
+        timezone: "Asia/Manila",
+        dates: [todayStr, tomorrowStr],
+        updatedAt: now.toISOString(),
+      },
     };
 
     return new Response(JSON.stringify(merged), {
       headers: {
         "content-type": "application/json;charset=UTF-8",
         "access-control-allow-origin": "*",
-        "cache-control": "public, max-age=60",
+        "cache-control": "public, max-age=30, stale-while-revalidate=60",
       },
     });
   } catch (err) {
