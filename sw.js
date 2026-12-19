@@ -1,4 +1,3 @@
-
 const CACHE_NAME = 'marvenpicks-v40-obsidian-1';
 
 const CORE_ASSETS = [
@@ -9,20 +8,18 @@ const CORE_ASSETS = [
   './manifest.json'
 ];
 
-// Install
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
 
       await Promise.allSettled(
-        CORE_ASSETS.map(async (asset) => {
-          const response = await fetch(asset, {
-            cache: 'reload'
-          });
+        CORE_ASSETS.map(async asset => {
+          const url = new URL(asset, self.registration.scope).href;
+          const response = await fetch(url, { cache: 'reload' });
 
           if (response.ok) {
-            await cache.put(asset, response);
+            await cache.put(url, response);
           }
         })
       );
@@ -32,16 +29,18 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
 
       await Promise.all(
         keys
-          .filter((key) => key.startsWith('marvenpicks-') && key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+          .filter(key =>
+            key.startsWith('marvenpicks-') &&
+            key !== CACHE_NAME
+          )
+          .map(key => caches.delete(key))
       );
 
       await self.clients.claim();
@@ -49,8 +48,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
 
   if (request.method !== 'GET') return;
@@ -59,39 +57,42 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // HTML: Network first
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(response => {
           if (response.ok) {
             const copy = response.clone();
 
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', copy);
+            caches.open(CACHE_NAME).then(cache => {
+              cache.put(
+                new URL('./index.html', self.registration.scope).href,
+                copy
+              );
             });
           }
 
           return response;
         })
         .catch(async () => {
-          return (
-            await caches.match('./index.html')
-          ) || Response.error();
+          const cached = await caches.match(
+            new URL('./index.html', self.registration.scope).href
+          );
+
+          return cached || Response.error();
         })
     );
 
     return;
   }
 
-  // CSS / JS / Manifest: Network first
   event.respondWith(
     fetch(request)
-      .then((response) => {
+      .then(response => {
         if (response.ok) {
           const copy = response.clone();
 
-          caches.open(CACHE_NAME).then((cache) => {
+          caches.open(CACHE_NAME).then(cache => {
             cache.put(request, copy);
           });
         }
@@ -99,16 +100,7 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
-        return (
-          await caches.match(request)
-        ) || Response.error();
+        return await caches.match(request) || Response.error();
       })
   );
-});
-
-// Allow app to request an update
-self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
 });
