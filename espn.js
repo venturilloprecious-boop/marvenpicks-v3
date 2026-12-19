@@ -1,36 +1,67 @@
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const type = url.searchParams.get('type') || 'scoreboard';
-  const teamId = url.searchParams.get('teamId');
+  const sport = url.searchParams.get("sport") || "basketball";
+  const league = url.searchParams.get("league") || "nba";
 
-  let targetUrl = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
-  if (type === 'roster' && teamId) {
-    targetUrl = `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${encodeURIComponent(teamId)}/roster`;
-  }
+  // Helper para maging YYYYMMDD format ang date
+  const formatDate = (date) => {
+    const y = date.getUTCFullYear();
+    const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(date.getUTCDate()).padStart(2, "0");
+    return `${y}${m}${d}`;
+  };
+
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+
+  const todayStr = formatDate(today);
+  const tomorrowStr = formatDate(tomorrow);
+
+  const baseUrl = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/scoreboard`;
 
   try {
-    const response = await fetch(targetUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; MarvenpicksProxy/1.0)',
-        'Accept': 'application/json'
-      }
+    // Sabay na kunin ang Today at Tomorrow
+    const [resToday, resTomorrow] = await Promise.all([
+      fetch(`${baseUrl}?dates=${todayStr}`),
+      fetch(`${baseUrl}?dates=${tomorrowStr}`),
+    ]);
+
+    const dataToday = await resToday.json();
+    const dataTomorrow = await resTomorrow.json();
+
+    const eventsToday = dataToday.events || [];
+    const eventsTomorrow = dataTomorrow.events || [];
+
+    // Pagsamahin ang events at tanggalin ang duplicates gamit ang event.id
+    const seen = new Set();
+    const combinedEvents = [...eventsToday, ...eventsTomorrow].filter((ev) => {
+      if (!ev || seen.has(ev.id)) return false;
+      seen.add(ev.id);
+      return true;
     });
-    const body = await response.text();
-    return new Response(body, {
-      status: response.status,
+
+    const merged = {
+      ...dataToday,
+      events: combinedEvents,
+    };
+
+    return new Response(JSON.stringify(merged), {
       headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, max-age=15'
-      }
+        "content-type": "application/json;charset=UTF-8",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=60",
+      },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message || 'Upstream ESPN error' }), {
-      status: 502,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': '*'
+    return new Response(
+      JSON.stringify({ error: "Failed to fetch ESPN data", details: err.message }),
+      {
+        status: 500,
+        headers: {
+          "content-type": "application/json;charset=UTF-8",
+          "access-control-allow-origin": "*",
+        },
       }
-    });
+    );
   }
 }
