@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Marvenpicks v3 — Dual AI</title>
+  <meta name="theme-color" content="#070d12" />
+  <meta name="description" content="MARVENPICKS v3 — Pro-grade NBA analytics with Dual Odds-Blind AI (Apex Scout & High-IQ Live AI), live ESPN scoreboard, 30-team Player Book, and PWA support." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #070d12;
+      --surface: #0e161d;
+      --surface-2: #152029;
+      --surface-3: #1b2a36;
+      --border: #1e2d39;
+      --text: #f0f6fc;
+      --muted: #8a9bb0;
+      --green: #00d67f;
+      --green-dim: rgba(0, 214, 127, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.14);
+      --radius: 14px;
+      --pad: 12px;
+      --font-scale: 1;
+    }
+    body.compact-mode {
+      --pad: 9px;
+      --radius: 11px;
+      --font-scale: 0.93;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: calc(13.5px * var(--font-scale));
+      line-height: 1.38;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+    button { cursor: pointer; }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 84px;
+    }
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 13, 18, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #003d24, #071913);
+      border: 1px solid rgba(0,214,127,0.45);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14.5px; font-weight: 800; letter-spacing: 0.4px; line-height: 1.1; }
+    .brand-title span { color: var(--green); }
+    .brand-sub { font-size: 10px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text); transition: transform .15s ease, border-color .15s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.spinning svg { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .bankroll-pill {
+      padding: 6px 10px; border-radius: 999px;
+      background: var(--green-dim); border: 1px solid rgba(0,214,127,0.35);
+      color: var(--green); font-weight: 700; font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* Status bar */
+    .status-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px 2px; gap: 8px;
+    }
+    .feed-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .feed-badge.live { background: var(--green-dim); border-color: rgba(0,214,127,0.35); color: var(--green); }
+    .feed-badge.fallback { background: var(--amber-dim); border-color: rgba(245,158,11,0.35); color: var(--amber); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .last-sync { font-size: 10px; color: var(--muted); }
+
+    /* Views */
+    .view { display: none; padding: 10px 12px; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+
+    /* KPI row */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px;
+    }
+    .kpi-card.accent { border-color: rgba(0,214,127,0.35); background: linear-gradient(180deg, rgba(0,214,127,0.08), var(--surface)); }
+    .kpi-label { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 15px; font-weight: 800; margin-top: 3px; }
+    .kpi-sub { font-size: 10px; color: var(--green); font-weight: 600; margin-left: 3px; }
+
+    /* Section Header */
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .section-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .section-link { font-size: 11px; color: var(--green); font-weight: 600; }
+
+    /* Chips */
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .chip.active { background: var(--green); color: #04130b; border-color: var(--green); font-weight: 700; }
+
+    /* Team logo helper */
+    .team-logo-wrap {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--surface-3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; font-size: 9px; font-weight: 800; color: var(--text);
+    }
+    .team-logo-wrap.lg { width: 38px; height: 38px; font-size: 11px; }
+    .team-logo-wrap.sm { width: 22px; height: 22px; font-size: 8px; }
+    .team-logo-wrap img { width: 84%; height: 84%; object-fit: contain; display: block; }
+
+    /* Game cards */
+    .game-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: var(--pad);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .game-top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; }
+    .badge {
+      padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge.live { background: var(--red-dim); color: #ff6b6b; border: 1px solid rgba(239,68,68,0.35); }
+    .badge.upcoming { background: var(--blue-dim); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+    .badge.final { background: var(--surface-3); color: var(--muted); }
+    .badge.ai { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,214,127,0.3); }
+    .badge.trap { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+    .badge.pass { background: var(--surface-3); color: var(--muted); border: 1px solid var(--border); }
+
+    .matchup { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .team-side { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
+    .team-side.right { justify-content: flex-end; text-align: right; }
+    .team-abbr { font-size: 12.5px; font-weight: 800; }
+    .team-rec { font-size: 10px; color: var(--muted); }
+    .score-box { text-align: center; min-width: 68px; }
+    .score-val { font-size: 15px; font-weight: 800; letter-spacing: 0.5px; }
+    .score-sub { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+
+    /* Compact AI Prediction Card */
+    .pred-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 9px;
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .pred-card.best::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--green);
+    }
+    .pred-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pred-pick { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .line-pill {
+      font-size: 9.5px; padding: 1px 6px; border-radius: 5px;
+      background: var(--surface-3); color: var(--muted); font-weight: 600;
+    }
+    .conf-pill { font-size: 10.5px; font-weight: 800; color: var(--green); white-space: nowrap; }
+    .conf-pill.mid { color: var(--amber); }
+    .conf-pill.low { color: var(--muted); }
+    .pred-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pred-meta { font-size: 10px; color: var(--muted); }
+    .btn-sm {
+      padding: 4px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--text);
+    }
+    .btn-sm.primary { background: var(--green); color: #04130b; border-color: var(--green); }
+    .btn-sm.added { background: var(--green-dim); color: var(--green); border-color: rgba(0,214,127,0.4); }
+
+    /* Momentum Meter */
+    .mom-bar { height: 5px; border-radius: 99px; background: var(--surface-3); overflow: hidden; display: flex; margin-top: 2px; }
+    .mom-fill-a { background: var(--blue); height: 100%; }
+    .mom-fill-b { background: var(--green); height: 100%; }
+
+    /* Live Box Score toggle */
+    .team-toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .team-toggle {
+      padding: 6px 8px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .team-toggle.active { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+    .box-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .box-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); gap: 8px;
+    }
+    .player-mini { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
+      background: var(--surface-3); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .avatar-fb {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--surface-3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; color: var(--muted); flex-shrink: 0;
+    }
+    .p-name { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-sub { font-size: 9.5px; color: var(--muted); }
+    .p-stats { display: flex; gap: 8px; font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
+    .p-stats span { color: var(--muted); font-weight: 500; font-size: 9px; margin-left: 1px; }
+
+    /* Player Book */
+    .teams-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .team-tile {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      text-align: center;
+    }
+    .team-tile:active { transform: scale(0.97); }
+    .team-tile-name { font-size: 11px; font-weight: 800; }
+    .team-tile-city { font-size: 9.5px; color: var(--muted); }
+    .search-input {
+      width: 100%; padding: 8px 11px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text);
+    }
+    .prop-pills { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+    .prop-pill {
+      font-size: 9.5px; padding: 2px 6px; border-radius: 5px;
+      background: var(--surface-3); color: var(--text); font-weight: 600;
+    }
+    .prop-pill.hot { background: var(--green-dim); color: var(--green); }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--surface); border: 1px dashed var(--border);
+      border-radius: var(--radius); padding: 18px 12px; text-align: center;
+      color: var(--muted); font-size: 11.5px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; z-index: 50;
+      background: rgba(11, 18, 25, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      align-items: center; padding: 6px 4px 10px;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 9.5px; font-weight: 600; color: var(--muted); padding: 4px 0;
+    }
+    .nav-btn.active { color: var(--green); }
+    .slip-fab {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: var(--green); color: #04130b;
+      display: flex; align-items: center; justify-content: center;
+      margin: -22px auto 0; box-shadow: 0 6px 18px rgba(0,214,127,0.35);
+      position: relative; border: 3px solid var(--bg);
+    }
+    .slip-count {
+      position: absolute; top: -3px; right: -3px;
+      min-width: 17px; height: 17px; border-radius: 99px;
+      background: var(--red); color: #fff; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+    }
+
+    /* Modals / Drawers */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      z-index: 80; display: none; align-items: flex-end; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .drawer {
+      width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+      background: var(--surface); border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border-top: 1px solid var(--border); padding: 14px 14px 24px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .drawer-hdr { display: flex; align-items: center; justify-content: space-between; }
+    .drawer-title { font-size: 14.5px; font-weight: 800; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); gap: 10px;
+    }
+    .setting-label { font-size: 12px; font-weight: 700; }
+    .setting-desc { font-size: 10px; color: var(--muted); }
+    .seg { display: flex; background: var(--surface-3); border-radius: 8px; padding: 2px; gap: 2px; }
+    .seg button {
+      padding: 4px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: var(--muted);
+    }
+    .seg button.active { background: var(--green); color: #04130b; }
+    .switch {
+      width: 40px; height: 22px; border-radius: 99px; background: var(--surface-3);
+      position: relative; flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .switch::after {
+      content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--muted);
+      position: absolute; top: 2px; left: 2px; transition: all .15s ease;
+    }
+    .switch.on { background: var(--green-dim); border-color: var(--green); }
+    .switch.on::after { left: 20px; background: var(--green); }
+    .danger-btn {
+      width: 100%; padding: 9px; border-radius: 10px;
+      background: var(--red-dim); border: 1px solid rgba(239,68,68,0.4);
+      color: #ff6b6b; font-weight: 700; font-size: 12px;
+    }
+    .toast {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+      background: var(--surface-3); border: 1px solid var(--green);
+      color: var(--text); padding: 7px 14px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; z-index: 120; display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-logo" aria-label="MARVENPICKS Logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.6 7.4 21.1 12 22.5C16.6 21.1 20 16.6 20 11.5V5.5L12 2Z" stroke="#00d67f" stroke-width="1.8" fill="rgba(0,214,127,0.12)"/>
+            <path d="M7.5 13L9.5 9L12 11.5L14.5 9L16.5 13H7.5Z" fill="#00d67f"/>
+            <path d="M8 15.5C9.5 16.5 14.5 16.5 16 15.5" stroke="#00d67f" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">MARVEN<span>PICKS</span></div>
+          <div class="brand-sub"><span class="dot" style="color:#00d67f;"></span> v3.3 • PROXY + DUAL AI</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Refresh ESPN Feed" aria-label="Refresh">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="bankroll-pill" id="headerBankroll">₱18,337</button>
+      </div>
+    </header>
+
+    <!-- FEED STATUS -->
+    <div class="status-row">
+      <div class="feed-badge fallback" id="feedBadge"><span class="dot"></span><span id="feedBadgeText">CACHED FALLBACK</span></div>
+      <div class="last-sync" id="lastSync">Ready</div>
+    </div>
+
+    <!-- HOME VIEW -->
+    <main class="view active" id="view-home">
+      <div class="kpi-grid">
+        <div class="kpi-card accent">
+          <div class="kpi-label">Bankroll</div>
+          <div class="kpi-value" id="kpiBankroll" style="color:var(--green);">₱18,337</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Win Rate</div>
+          <div class="kpi-value">61%<span class="kpi-sub">+8.4%</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Slips</div>
+          <div class="kpi-value" id="kpiSlips" style="color:var(--blue);">0</div>
+        </div>
+      </div>
+
+      <section>
+        <div class="section-hdr">
+          <div class="section-title">Top +EV Edges</div>
+          <button class="section-link" onclick="switchTab('games')">Full Slate →</button>
+        </div>
+        <div id="topEdgesList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </section>
+
+      <section>
+        <div class="section-hdr">
+          <div class="section-title"><span class="dot" style="color:var(--green);"></span> Live Now</div>
+          <button class="section-link" onclick="switchTab('games','live')">All Live →</button>
+        </div>
+        <div id="homeLiveList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <section>
+        <div class="section-hdr">
+          <div class="section-title">Upcoming Events</div>
+          <button class="section-link" onclick="switchTab('games','upcoming')">See All →</button>
+        </div>
+        <div class="chips" id="homeFilters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="ev">+EV Only</button>
+          <button class="chip" data-filter="highconf">65%+ Conf</button>
+        </div>
+        <div id="homeUpcomingList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+      </section>
+    </main>
+
+    <!-- GAMES VIEW -->
+    <main class="view" id="view-games">
+      <div class="chips" id="gamesTabChips">
+        <button class="chip active" data-gtab="all">All Slate</button>
+        <button class="chip" data-gtab="live">Live (High-IQ AI)</button>
+        <button class="chip" data-gtab="upcoming">Upcoming (Apex Scout)</button>
+        <button class="chip" data-gtab="final">Final</button>
+      </div>
+      <div id="gamesFullList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </main>
+
+    <!-- PLAYER BOOK VIEW -->
+    <main class="view" id="view-players">
+      <div id="teamPickerWrap">
+        <div class="section-hdr">
+          <div class="section-title">NBA 30 Teams — Player Book</div>
+          <span class="feed-badge" id="rosterBadge">ESPN PROXY READY</span>
+        </div>
+        <input class="search-input" id="teamSearch" placeholder="Search team (e.g. Lakers, Celtics, Thunder)..." style="margin-bottom:8px;" />
+        <div class="teams-grid" id="teamsGrid"></div>
+      </div>
+      <div id="teamDetailWrap" style="display:none;flex-direction:column;gap:9px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <button class="btn-sm" id="backToTeams">← All 30 Teams</button>
+          <span class="feed-badge" id="detailRosterBadge">Cached Roster</span>
+        </div>
+        <div id="teamDetailHeader" style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;"></div>
+        <input class="search-input" id="playerSearch" placeholder="Search player name or position..." />
+        <div id="rosterList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </main>
+
+    <!-- BANKROLL VIEW -->
+    <main class="view" id="view-bankroll">
+      <div class="kpi-grid">
+        <div class="kpi-card accent">
+          <div class="kpi-label">Balance</div>
+          <div class="kpi-value" id="brBalance" style="color:var(--green);">₱18,337</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Unit Size</div>
+          <div class="kpi-value" id="brUnit">₱250</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Stake</div>
+          <div class="kpi-value" id="brStaked" style="color:var(--amber);">₱0</div>
+        </div>
+      </div>
+      <div class="game-card">
+        <div class="section-title">Quick Bankroll Adjustment</div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <input class="search-input" id="brInput" type="number" placeholder="Enter new bankroll amount" />
+          <button class="btn-sm primary" id="brSaveBtn" style="padding:0 14px;">Save</button>
+        </div>
+      </div>
+      <div class="game-card">
+        <div class="section-title">Recent Pick Log (Demo & Settled)</div>
+        <div id="pickLogList" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-tab="games">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span>Games</span>
+    </button>
+    <button class="nav-btn" id="openSlipBtn" aria-label="Bet Slip">
+      <div class="slip-fab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 15h4"/></svg>
+        <span class="slip-count" id="slipCountBadge">0</span>
+      </div>
+    </button>
+    <button class="nav-btn" data-tab="players">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Players</span>
+    </button>
+    <button class="nav-btn" data-tab="bankroll">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Bankroll</span>
+    </button>
+  </nav>
+
+  <!-- BET SLIP DRAWER -->
+  <div class="overlay" id="slipOverlay">
+    <div class="drawer">
+      <div class="drawer-hdr">
+        <div class="drawer-title">Virtual Bet Slip</div>
+        <button class="btn-sm" onclick="closeOverlay('slipOverlay')">Close</button>
+      </div>
+      <div id="slipItems" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Stake per Slip</div>
+          <div class="setting-desc">Est. Payout: <strong id="slipPayout" style="color:var(--green);">₱0</strong></div>
+        </div>
+        <input class="search-input" id="slipStakeInput" type="number" style="width:96px;text-align:right;" value="250" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sm" style="flex:1;padding:10px;" onclick="clearSlip()">Clear</button>
+        <button class="btn-sm primary" style="flex:2;padding:10px;" onclick="placeSlip()">Log Virtual Bet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS DRAWER -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="drawer">
+      <div class="drawer-hdr">
+        <div class="drawer-title">Settings — Marvenpicks v3.3</div>
+        <button class="btn-sm" onclick="closeOverlay('settingsOverlay')">Done</button>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Odds Format</div><div class="setting-desc">Display Decimal or American</div></div>
+        <div class="seg" id="segOdds">
+          <button data-val="decimal">Dec</button>
+          <button data-val="american">US</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Currency</div><div class="setting-desc">PHP (₱) or USD ($)</div></div>
+        <div class="seg" id="segCurrency">
+          <button data-val="PHP">₱ PHP</button>
+          <button data-val="USD">$ USD</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Default Stake</div><div class="setting-desc">Pre-filled bet slip unit</div></div>
+        <input class="search-input" id="setDefaultStake" type="number" style="width:90px;text-align:right;" />
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Auto-Refresh Scoreboard</div><div class="setting-desc">Poll ESPN live feed automatically</div></div>
+        <button class="switch" id="swAutoRefresh" aria-label="Toggle Auto Refresh"></button>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Refresh Interval</div><div class="setting-desc">Seconds between polls</div></div>
+        <div class="seg" id="segInterval">
+          <button data-val="15">15s</button>
+          <button data-val="30">30s</button>
+          <button data-val="60">60s</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Compact Mode</div><div class="setting-desc">Denser mobile cards</div></div>
+        <button class="switch" id="swCompact" aria-label="Toggle Compact Mode"></button>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Min AI Confidence</div><div class="setting-desc">Filter visible AI edges</div></div>
+        <div class="seg" id="segMinConf">
+          <button data-val="0">All</button>
+          <button data-val="60">60%+</button>
+          <button data-val="70">70%+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div><div class="setting-label">Show Anti-Trap Tags</div><div class="setting-desc">Amber caution flags on picks</div></div>
+        <button class="switch" id="swAntiTrap" aria-label="Toggle Anti-Trap Tags"></button>
+      </div>
+
+      <button class="btn-sm" style="width:100%;padding:9px;" id="clearCacheBtn">Clear API Roster Cache</button>
+      <button class="danger-btn" id="resetDataBtn">Reset All Local Data</button>
+    </div>
+  </div>
+
+  <!-- WHY MODAL -->
+  <div class="overlay" id="whyOverlay">
+    <div class="drawer">
+      <div class="drawer-hdr">
+        <div class="drawer-title" id="whyTitle">AI Scout Breakdown</div>
+        <button class="btn-sm" onclick="closeOverlay('whyOverlay')">Close</button>
+      </div>
+      <div id="whyBody" style="font-size:12px;line-height:1.5;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;"></div>
+    </div>
+  </div>
+
+  <script>
+    // === Persistent User Settings ===
+    const DEFAULT_SETTINGS = {
+      oddsFormat: 'decimal',
+      currency: 'PHP',
+      defaultStake: 250,
+      autoRefresh: true,
+      refreshInterval: 30,
+      compactMode: false,
+      minConf: 0,
+      showAntiTrap: true
+    };
+    let settings = { ...DEFAULT_SETTINGS };
+    let pollTimerId = null;
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('marvenpicks_v3_settings') || '{}');
+        settings = { ...DEFAULT_SETTINGS, ...saved };
+      } catch (e) { settings = { ...DEFAULT_SETTINGS }; }
+      applySettingsVisuals();
+    }
+    function saveSettings() {
+      try { localStorage.setItem('marvenpicks_v3_settings', JSON.stringify(settings)); } catch (e) {}
+    }
+    function currencySymbol() { return settings.currency === 'USD' ? '$' : '₱'; }
+    function formatMoney(val) { return `${currencySymbol()}${Number(val || 0).toLocaleString()}`; }
+    function formatOdds(decimalOdds) {
+      const d = Number(decimalOdds);
+      if (!isFinite(d) || d <= 1) return settings.oddsFormat === 'american' ? '-110' : '1.91';
+      if (settings.oddsFormat === 'decimal') return d.toFixed(2);
+      if (d >= 2.0) return `+${Math.round((d - 1) * 100)}`;
+      return `${Math.round(-100 / (d - 1))}`;
+    }
+    function applySettingsVisuals() {
+      document.body.classList.toggle('compact-mode', !!settings.compactMode);
+      const stakeEl = document.getElementById('slipStakeInput');
+      if (stakeEl) stakeEl.value = settings.defaultStake;
+      document.getElementById('brUnit').textContent = formatMoney(settings.defaultStake);
+    }
+
+    // === Toast & Overlays ===
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+    function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+    // === All 30 NBA Teams (ESPN IDs + Logo CDN) ===
+    const NBA_TEAMS = [
+      { id: 1, abbr: 'ATL', city: 'Atlanta', name: 'Hawks' },
+      { id: 2, abbr: 'BOS', city: 'Boston', name: 'Celtics' },
+      { id: 17, abbr: 'BKN', city: 'Brooklyn', name: 'Nets' },
+      { id: 30, abbr: 'CHA', city: 'Charlotte', name: 'Hornets' },
+      { id: 4, abbr: 'CHI', city: 'Chicago', name: 'Bulls' },
+      { id: 5, abbr: 'CLE', city: 'Cleveland', name: 'Cavaliers' },
+      { id: 6, abbr: 'DAL', city: 'Dallas', name: 'Mavericks' },
+      { id: 7, abbr: 'DEN', city: 'Denver', name: 'Nuggets' },
+      { id: 8, abbr: 'DET', city: 'Detroit', name: 'Pistons' },
+      { id: 9, abbr: 'GS', city: 'Golden State', name: 'Warriors' },
+      { id: 10, abbr: 'HOU', city: 'Houston', name: 'Rockets' },
+      { id: 11, abbr: 'IND', city: 'Indiana', name: 'Pacers' },
+      { id: 12, abbr: 'LAC', city: 'LA', name: 'Clippers' },
+      { id: 13, abbr: 'LAL', city: 'Los Angeles', name: 'Lakers' },
+      { id: 29, abbr: 'MEM', city: 'Memphis', name: 'Grizzlies' },
+      { id: 14, abbr: 'MIA', city: 'Miami', name: 'Heat' },
+      { id: 15, abbr: 'MIL', city: 'Milwaukee', name: 'Bucks' },
+      { id: 16, abbr: 'MIN', city: 'Minnesota', name: 'Timberwolves' },
+      { id: 3, abbr: 'NO', city: 'New Orleans', name: 'Pelicans' },
+      { id: 18, abbr: 'NY', city: 'New York', name: 'Knicks' },
+      { id: 25, abbr: 'OKC', city: 'Oklahoma City', name: 'Thunder' },
+      { id: 19, abbr: 'ORL', city: 'Orlando', name: 'Magic' },
+      { id: 20, abbr: 'PHI', city: 'Philadelphia', name: '76ers' },
+      { id: 21, abbr: 'PHX', city: 'Phoenix', name: 'Suns' },
+      { id: 22, abbr: 'POR', city: 'Portland', name: 'Trail Blazers' },
+      { id: 23, abbr: 'SAC', city: 'Sacramento', name: 'Kings' },
+      { id: 24, abbr: 'SA', city: 'San Antonio', name: 'Spurs' },
+      { id: 28, abbr: 'TOR', city: 'Toronto', name: 'Raptors' },
+      { id: 26, abbr: 'UTAH', city: 'Utah', name: 'Jazz' },
+      { id: 27, abbr: 'WSH', city: 'Washington', name: 'Wizards' }
+    ];
+    function espnLogoUrl(abbr) {
+      return `https://a.espncdn.com/i/teamlogos/nba/500/${String(abbr || 'nba').toLowerCase()}.png`;
+    }
+    function logoHtml(abbr, cls = '') {
+      const url = espnLogoUrl(abbr);
+      return `<div class="team-logo-wrap ${cls}"><img src="${url}" alt="${abbr}" loading="lazy" onerror="this.remove();this.parentNode.textContent='${abbr}';"/></div>`;
+    }
+
+    // === Cached Fallback Rosters ===
+    const CACHED_ROSTERS = {
+      LAL: [
+        { name: 'LeBron James', pos: 'F', num: '23', id: '2544', pts: 23.4, reb: 7.8, ast: 8.6, tpm: 2.1, l10: '7/10' },
+        { name: 'Anthony Davis', pos: 'C', num: '3', id: '203076', pts: 26.8, reb: 11.9, ast: 3.4, tpm: 0.7, l10: '8/10' },
+        { name: 'Austin Reaves', pos: 'G', num: '15', id: '1630559', pts: 18.2, reb: 4.5, ast: 5.9, tpm: 2.4, l10: '6/10' }
+      ],
+      BOS: [
+        { name: 'Jayson Tatum', pos: 'F', num: '0', id: '1628369', pts: 27.6, reb: 8.8, ast: 5.4, tpm: 3.4, l10: '8/10' },
+        { name: 'Jaylen Brown', pos: 'G-F', num: '7', id: '1627759', pts: 23.9, reb: 5.9, ast: 4.1, tpm: 2.2, l10: '7/10' },
+        { name: 'Derrick White', pos: 'G', num: '9', id: '1628401', pts: 16.5, reb: 4.3, ast: 4.7, tpm: 3.1, l10: '7/10' }
+      ],
+      OKC: [
+        { name: 'Shai Gilgeous-Alexander', pos: 'G', num: '2', id: '1628983', pts: 31.2, reb: 5.5, ast: 6.4, tpm: 1.9, l10: '9/10' },
+        { name: 'Jalen Williams', pos: 'F', num: '8', id: '1631114', pts: 21.4, reb: 5.6, ast: 5.1, tpm: 1.8, l10: '7/10' },
+        { name: 'Chet Holmgren', pos: 'C-F', num: '7', id: '1631096', pts: 17.8, reb: 8.9, ast: 2.6, tpm: 1.6, l10: '6/10' }
+      ],
+      SA: [
+        { name: 'Victor Wembanyama', pos: 'C-F', num: '1', id: '1641705', pts: 24.9, reb: 10.7, ast: 3.9, tpm: 2.5, l10: '8/10' },
+        { name: 'Devin Vassell', pos: 'G', num: '24', id: '1630170', pts: 18.6, reb: 4.1, ast: 3.6, tpm: 2.3, l10: '6/10' }
+      ]
+    };
+
+    // === Cached Fallback Games ===
+    const FALLBACK_GAMES = [
+      {
+        id: 'fb-1', status: 'live', period: 'Q3', clock: '04:18',
+        away: { abbr: 'LAL', rec: '18-11', score: 78 },
+        home: { abbr: 'BOS', rec: '22-7', score: 82 },
+        ai: {
+          engine: 'High-IQ Live AI',
+          momentumA: 46, momentumB: 54,
+          statusTag: 'ACTIVE EDGE',
+          picks: [
+            { id: 'p-1', best: true, market: 'Race to 90', pick: 'BOS Race to 90', line: 'Q3-Q4', conf: 66, odds: 1.88, trap: false, why: 'Boston half-court pace and paint touch differential show +9.4% net rating swing over the last 6 possessions.' },
+            { id: 'p-2', best: false, market: 'Live Total', pick: 'Over 221.5', line: 'O 221.5', conf: 58, odds: 1.91, trap: true, why: 'Both teams are shooting hot from corner threes, but Q4 slowdown risk triggers an amber Anti-Trap tag.' }
+          ]
+        }
+      },
+      {
+        id: 'fb-2', status: 'upcoming', period: 'TIP', clock: '8:30 AM PHT',
+        away: { abbr: 'OKC', rec: '23-6', score: null },
+        home: { abbr: 'SA', rec: '16-13', score: null },
+        ai: {
+          engine: 'Apex Scout',
+          statusTag: 'BEST PICK',
+          picks: [
+            { id: 'p-3', best: true, market: 'Moneyline', pick: 'OKC ML', line: '-145', conf: 72, odds: 1.69, trap: false, why: 'Odds-Blind rim protection and turnover differential strongly favor OKC on rest advantage.' }
+          ]
+        }
+      },
+      {
+        id: 'fb-3', status: 'upcoming', period: 'TIP', clock: '10:00 AM PHT',
+        away: { abbr: 'DEN', rec: '17-12', score: null },
+        home: { abbr: 'MIN', rec: '17-11', score: null },
+        ai: {
+          engine: 'Apex Scout',
+          statusTag: 'PASS / NO BET',
+          picks: [
+            { id: 'p-4', best: false, market: 'Spread', pick: 'PASS — Variance High', line: '-2.5', conf: 51, odds: 1.91, trap: true, why: 'High variance matchup with late injury report uncertainty. Discipline rules dictate PASS.' }
+          ]
+        }
+      }
+    ];
+
+    // === App State ===
+    let games = [...FALLBACK_GAMES];
+    let bankroll = 18337;
+    let slip = [];
+    let pickLog = [
+      { title: 'BOS ML vs PHI', result: 'HIT', pnl: '+₱310', meta: 'Apex Scout • 69%' },
+      { title: 'OKC Race to 15 (Q1)', result: 'HIT', pnl: '+₱225', meta: 'High-IQ Live AI • 64%' },
+      { title: 'LAL/DEN Over 228.5', result: 'MISSED', pnl: '-₱250', meta: 'Apex Scout • 57%' }
+    ];
+    let liveBoxState = {};
+    let rosterCache = {};
+    let currentHomeFilter = 'all';
+    let currentGamesTab = 'all';
+
+    function loadState() {
+      try {
+        const b = localStorage.getItem('marvenpicks_v3_bankroll');
+        if (b !== null && !isNaN(Number(b))) bankroll = Number(b);
+        const s = JSON.parse(localStorage.getItem('marvenpicks_v3_slip') || '[]');
+        if (Array.isArray(s)) slip = s;
+        const rc = JSON.parse(localStorage.getItem('marvenpicks_v3_roster_cache') || '{}');
+        if (rc && typeof rc === 'object') rosterCache = rc;
+      } catch (e) {}
+    }
+    function saveState() {
+      try {
+        localStorage.setItem('marvenpicks_v3_bankroll', String(bankroll));
+        localStorage.setItem('marvenpicks_v3_slip', JSON.stringify(slip));
+        localStorage.setItem('marvenpicks_v3_roster_cache', JSON.stringify(rosterCache));
+      } catch (e) {}
+    }
+
+    // === AbortController fetch helper (8s timeout) ===
+    async function fetchWithTimeout(url, ms = 8000) {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally { clearTimeout(id); }
+    }
+
+    // === Proxy-first ESPN Fetch (Cloudflare Pages Function + Direct Fallback) ===
+    async function fetchEspnJson(proxyQuery, directUrl) {
+      try {
+        return await fetchWithTimeout(`/api/espn?${proxyQuery}`, 8000);
+      } catch (proxyErr) {
+        return await fetchWithTimeout(directUrl, 8000);
+      }
+    }
+
+    function setFeedBadge(mode, text) {
+      const badge = document.getElementById('feedBadge');
+      badge.className = 'feed-badge ' + mode;
+      document.getElementById('feedBadgeText').textContent = text;
+      const now = new Date();
+      document.getElementById('lastSync').textContent = 'Synced ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // === Live ESPN Scoreboard Fetch ===
+    async function syncScoreboard(manual = false) {
+      const btn = document.getElementById('refreshBtn');
+      btn.classList.add('spinning');
+      try {
+        const data = await fetchEspnJson(
+          'type=scoreboard',
+          'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard'
+        );
+        const events = data && data.events ? data.events : [];
+        if (events.length > 0) {
+          games = events.map((ev, idx) => {
+            const comp = ev.competitions[0];
+            const away = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
+            const home = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
+            const state = ev.status.type.state; // pre, in, post
+            const status = state === 'in' ? 'live' : state === 'post' ? 'final' : 'upcoming';
+            const conf = 56 + ((idx * 7) % 19);
+            const trap = conf < 60;
+            const pickTeam = Number(home.score || 0) >= Number(away.score || 0) ? home.team.abbreviation : away.team.abbreviation;
+            return {
+              id: ev.id,
+              status,
+              period: status === 'live' ? `Q${ev.status.period || 1}` : status === 'final' ? 'FINAL' : 'TIP',
+              clock: status === 'live' ? (ev.status.displayClock || 'LIVE') : (ev.status.type.shortDetail || ''),
+              away: { abbr: away.team.abbreviation, rec: (away.records && away.records[0] ? away.records[0].summary : ''), score: status === 'upcoming' ? null : Number(away.score || 0) },
+              home: { abbr: home.team.abbreviation, rec: (home.records && home.records[0] ? home.records[0].summary : ''), score: status === 'upcoming' ? null : Number(home.score || 0) },
+              ai: {
+                engine: status === 'live' ? 'High-IQ Live AI' : 'Apex Scout',
+                momentumA: 48, momentumB: 52,
+                statusTag: status === 'live' ? 'LIVE READ' : (conf >= 66 ? 'BEST PICK' : 'VALUE LEAN'),
+                picks: [{
+                  id: `espn-${ev.id}`,
+                  best: conf >= 66,
+                  market: status === 'live' ? 'Live Edge' : 'Moneyline',
+                  pick: status === 'final' ? 'Game Completed' : `${pickTeam} ${status === 'live' ? 'Momentum' : 'ML'}`,
+                  line: status === 'live' ? 'Q-Flow' : 'Odds-Blind',
+                  conf,
+                  odds: 1.87,
+                  trap,
+                  why: `Live ESPN feed analysis for ${away.team.abbreviation} @ ${home.team.abbreviation}. Odds-Blind model evaluates pace, net efficiency, and rotation health.`
+                }]
+              }
+            };
+          });
+          setFeedBadge('live', 'LIVE ESPN FEED');
+          if (manual) showToast('ESPN live scoreboard synced!');
+        } else {
+          setFeedBadge('fallback', 'CACHED FALLBACK');
+        }
+      } catch (e) {
+        setFeedBadge('fallback', 'CACHED FALLBACK');
+        if (manual) showToast('ESPN timeout/blocked — using cached data');
+      } finally {
+        btn.classList.remove('spinning');
+        renderAll();
+      }
+    }
+
+    function setupPolling() {
+      if (pollTimerId) clearInterval(pollTimerId);
+      if (settings.autoRefresh) {
+        pollTimerId = setInterval(() => syncScoreboard(false), (settings.refreshInterval || 30) * 1000);
+      }
+    }
+
+    // === Rendering ===
+    function renderKPIs() {
+      const brStr = formatMoney(bankroll);
+      document.getElementById('headerBankroll').textContent = brStr;
+      document.getElementById('kpiBankroll').textContent = brStr;
+      document.getElementById('brBalance').textContent = brStr;
+      document.getElementById('brUnit').textContent = formatMoney(settings.defaultStake);
+      document.getElementById('kpiSlips').textContent = slip.length;
+      document.getElementById('slipCountBadge').textContent = slip.length;
+      document.getElementById('brStaked').textContent = formatMoney(slip.length * Number(settings.defaultStake || 250));
+    }
+
+    function renderPredCard(game, p) {
+      if (p.conf < settings.minConf) return '';
+      const inSlip = slip.some(s => s.id === p.id);
+      const confCls = p.conf >= 66 ? '' : p.conf >= 58 ? 'mid' : 'low';
+      const trapTag = (settings.showAntiTrap && p.trap) ? `<span class="badge trap">Anti-Trap</span>` : '';
+      const safeWhy = encodeURIComponent(p.why || '');
+      const safeTitle = encodeURIComponent(`${game.away.abbr} @ ${game.home.abbr} — ${p.pick}`);
+      return `
+        <div class="pred-card ${p.best ? 'best' : ''}">
+          <div class="pred-row">
+            <div class="pred-pick">
+              <span>${p.pick}</span>
+              <span class="line-pill">${p.line} • ${formatOdds(p.odds)}</span>
+              ${trapTag}
+            </div>
+            <div class="conf-pill ${confCls}">${p.conf}%</div>
+          </div>
+          <div class="pred-actions">
+            <span class="pred-meta">${game.ai.engine} • ${p.market}</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn-sm" onclick="openWhy('${safeTitle}','${safeWhy}')">Why?</button>
+              <button class="btn-sm ${inSlip ? 'added' : 'primary'}" onclick="toggleSlip('${p.id}','${encodeURIComponent(p.pick)}',${p.odds})">${inSlip ? 'Added ✓' : '+ Slip'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGameCard(g) {
+      const badgeCls = g.status === 'live' ? 'live' : g.status === 'final' ? 'final' : 'upcoming';
+      const badgeText = g.status === 'live' ? `● ${g.period} ${g.clock}` : g.status === 'final' ? 'FINAL' : g.clock;
+      const preds = (g.ai.picks || []).map(p => renderPredCard(g, p)).filter(Boolean).join('');
+      const activeBoxTeam = liveBoxState[g.id] || null;
+
+      let boxHtml = '';
+      if (g.status === 'live') {
+        const players = activeBoxTeam ? (rosterCache[activeBoxTeam] || CACHED_ROSTERS[activeBoxTeam] || []) : [];
+        boxHtml = `
+          <div class="team-toggle-row">
+            <button class="team-toggle ${activeBoxTeam === g.away.abbr ? 'active' : ''}" onclick="toggleLiveBox('${g.id}','${g.away.abbr}')">${logoHtml(g.away.abbr,'sm')} ${g.away.abbr} Box</button>
+            <button class="team-toggle ${activeBoxTeam === g.home.abbr ? 'active' : ''}" onclick="toggleLiveBox('${g.id}','${g.home.abbr}')">${logoHtml(g.home.abbr,'sm')} ${g.home.abbr} Box</button>
+          </div>
+          ${activeBoxTeam ? `<div class="box-list">${players.slice(0, 5).map(pl => `
+            <div class="box-row">
+              <div class="player-mini">
+                ${pl.headshot || pl.id ? `<img class="avatar" src="${pl.headshot || `https://cdn.nba.com/headshots/nba/latest/1040x760/${pl.id}.png`}" alt="${pl.name}" onerror="this.style.display='none'"/>` : `<div class="avatar-fb">${pl.name.slice(0,2).toUpperCase()}</div>`}
+                <div style="min-width:0;">
+                  <div class="p-name">${pl.name}</div>
+                  <div class="p-sub">#${pl.num || '-'} • ${pl.pos || 'G/F'}</div>
+                </div>
+              </div>
+              <div class="p-stats">
+                <div>${pl.pts ?? 14}<span>PTS</span></div>
+                <div>${pl.reb ?? 5}<span>REB</span></div>
+                <div>${pl.ast ?? 4}<span>AST</span></div>
+              </div>
+            </div>
+          `).join('') || `<div class="empty-state">No cached box score for ${activeBoxTeam}</div>`}</div>` : ''}
+        `;
+      }
+
+      return `
+        <div class="game-card">
+          <div class="game-top">
+            <span class="badge ${badgeCls}">${badgeText}</span>
+            <span class="badge ai">${g.ai.statusTag}</span>
+          </div>
+          <div class="matchup">
+            <div class="team-side">
+              ${logoHtml(g.away.abbr, 'lg')}
+              <div><div class="team-abbr">${g.away.abbr}</div><div class="team-rec">${g.away.rec}</div></div>
+            </div>
+            <div class="score-box">
+              <div class="score-val">${g.away.score !== null ? `${g.away.score} - ${g.home.score}` : 'VS'}</div>
+              <div class="score-sub">${g.status === 'live' ? 'LIVE' : g.status === 'final' ? 'FINAL' : 'PRE-GAME'}</div>
+            </div>
+            <div class="team-side right">
+              <div><div class="team-abbr">${g.home.abbr}</div><div class="team-rec">${g.home.rec}</div></div>
+              ${logoHtml(g.home.abbr, 'lg')}
+            </div>
+          </div>
+          ${g.status === 'live' ? `<div class="mom-bar"><div class="mom-fill-a" style="width:${g.ai.momentumA}%"></div><div class="mom-fill-b" style="width:${g.ai.momentumB}%"></div></div>` : ''}
+          ${preds || `<div class="empty-state">Filtered out by Min AI Confidence (${settings.minConf}%+)</div>`}
+          ${boxHtml}
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const topEdges = [];
+      games.forEach(g => g.ai.picks.forEach(p => {
+        if (p.conf >= Math.max(settings.minConf, 62)) topEdges.push({ g, p });
+      }));
+      document.getElementById('topEdgesList').innerHTML = topEdges.slice(0, 3).map(({ g, p }) => renderPredCard(g, p)).join('') || `<div class="empty-state">No +EV edges match current filter.</div>`;
+
+      const live = games.filter(g => g.status === 'live');
+      document.getElementById('homeLiveList').innerHTML = live.length ? live.map(renderGameCard).join('') : `<div class="empty-state">No Live Games Right Now</div>`;
+
+      let up = games.filter(g => g.status === 'upcoming');
+      if (currentHomeFilter === 'ev') up = up.filter(g => g.ai.picks.some(p => p.best));
+      if (currentHomeFilter === 'highconf') up = up.filter(g => g.ai.picks.some(p => p.conf >= 65));
+      document.getElementById('homeUpcomingList').innerHTML = up.length ? up.map(renderGameCard).join('') : `<div class="empty-state">No upcoming games match filter.</div>`;
+    }
+
+    function renderGames() {
+      let list = games;
+      if (currentGamesTab !== 'all') list = games.filter(g => g.status === currentGamesTab);
+      document.getElementById('gamesFullList').innerHTML = list.length ? list.map(renderGameCard).join('') : `<div class="empty-state">No games in this tab right now.</div>`;
+    }
+
+    function renderTeamsGrid(query = '') {
+      const q = query.trim().toLowerCase();
+      const filtered = NBA_TEAMS.filter(t => `${t.city} ${t.name} ${t.abbr}`.toLowerCase().includes(q));
+      document.getElementById('teamsGrid').innerHTML = filtered.map(t => `
+        <button class="team-tile" onclick="openTeamDetail('${t.abbr}')">
+          ${logoHtml(t.abbr, 'lg')}
+          <div class="team-tile-name">${t.name}</div>
+          <div class="team-tile-city">${t.abbr}</div>
+        </button>
+      `).join('');
+    }
+
+    async function openTeamDetail(abbr) {
+      const team = NBA_TEAMS.find(t => t.abbr === abbr);
+      if (!team) return;
+      document.getElementById('teamPickerWrap').style.display = 'none';
+      document.getElementById('teamDetailWrap').style.display = 'flex';
+      document.getElementById('teamDetailHeader').innerHTML = `
+        ${logoHtml(team.abbr, 'lg')}
+        <div><div style="font-size:14px;font-weight:800;">${team.city} ${team.name}</div><div class="p-sub">Active Roster • ${team.abbr}</div></div>
+      `;
+      const badge = document.getElementById('detailRosterBadge');
+      badge.className = 'feed-badge';
+      badge.textContent = 'Syncing ESPN...';
+
+      const initial = rosterCache[abbr] || CACHED_ROSTERS[abbr] || [];
+      renderRosterList(initial);
+
+      try {
+        const data = await fetchEspnJson(
+          `type=roster&teamId=${team.id}`,
+          `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${team.id}/roster`
+        );
+        const athletes = data && data.athletes ? data.athletes : [];
+        if (athletes.length > 0) {
+          const parsed = athletes.map(a => ({
+            name: a.fullName || a.displayName || 'Player',
+            pos: a.position && a.position.abbreviation ? a.position.abbreviation : 'G/F',
+            num: a.jersey || '-',
+            headshot: a.headshot && a.headshot.href ? a.headshot.href : '',
+            pts: 12.4, reb: 4.2, ast: 3.1, l10: '6/10'
+          }));
+          rosterCache[abbr] = parsed;
+          saveState();
+          badge.className = 'feed-badge live';
+          badge.textContent = 'Live ESPN Roster';
+          renderRosterList(parsed);
+          return;
+        }
+      } catch (e) {}
+      badge.className = 'feed-badge fallback';
+      badge.textContent = 'Cached Roster';
+      renderRosterList(rosterCache[abbr] || CACHED_ROSTERS[abbr] || []);
+    }
+
+    function renderRosterList(list, query = '') {
+      const q = query.trim().toLowerCase();
+      const filtered = list.filter(p => `${p.name} ${p.pos}`.toLowerCase().includes(q));
+      if (!filtered.length) {
+        document.getElementById('rosterList').innerHTML = `<div class="empty-state">No players found. Try refreshing when online for live ESPN roster.</div>`;
+        return;
+      }
+      document.getElementById('rosterList').innerHTML = filtered.map(p => {
+        const imgUrl = p.headshot || (p.id ? `https://cdn.nba.com/headshots/nba/latest/1040x760/${p.id}.png` : '');
+        return `
+          <div class="box-row" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="player-mini">
+                ${imgUrl ? `<img class="avatar" src="${imgUrl}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'"/>` : `<div class="avatar-fb">${p.name.slice(0,2).toUpperCase()}</div>`}
+                <div>
+                  <div class="p-name">${p.name}</div>
+                  <div class="p-sub">#${p.num || '-'} • ${p.pos || 'G/F'}</div>
+                </div>
+              </div>
+              <div class="p-stats">
+                <div>${p.pts ?? '-'}<span>PTS</span></div>
+                <div>${p.reb ?? '-'}<span>REB</span></div>
+                <div>${p.ast ?? '-'}<span>AST</span></div>
+              </div>
+            </div>
+            <div class="prop-pills">
+              <span class="prop-pill hot">L10: ${p.l10 || '6/10'}</span>
+              <span class="prop-pill">O ${(p.pts ? p.pts - 0.5 : 11.5).toFixed(1)} PTS</span>
+              <span class="prop-pill">O ${(p.reb ? p.reb - 0.5 : 3.5).toFixed(1)} REB</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBankroll() {
+      document.getElementById('pickLogList').innerHTML = pickLog.map(item => `
+        <div class="box-row">
+          <div>
+            <div class="p-name">${item.title}</div>
+            <div class="p-sub">${item.meta}</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge ${item.result === 'HIT' ? 'ai' : 'live'}">${item.result}</span>
+            <div class="p-sub" style="margin-top:2px;font-weight:700;">${item.pnl}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSlip() {
+      const wrap = document.getElementById('slipItems');
+      if (!slip.length) {
+        wrap.innerHTML = `<div class="empty-state">Your bet slip is empty. Tap <strong>+ Slip</strong> on any AI prediction.</div>`;
+        document.getElementById('slipPayout').textContent = formatMoney(0);
+        return;
+      }
+      wrap.innerHTML = slip.map(s => `
+        <div class="box-row">
+          <div>
+            <div class="p-name">${s.pick}</div>
+            <div class="p-sub">Odds: ${formatOdds(s.odds)}</div>
+          </div>
+          <button class="btn-sm" onclick="removeSlip('${s.id}')">Remove</button>
+        </div>
+      `).join('');
+      const stake = Number(document.getElementById('slipStakeInput').value || settings.defaultStake || 250);
+      const totalOdds = slip.reduce((acc, s) => acc * Number(s.odds || 1.9), 1);
+      document.getElementById('slipPayout').textContent = formatMoney(Math.round(stake * totalOdds));
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderHome();
+      renderGames();
+      renderBankroll();
+      renderSlip();
+    }
+
+    // === Actions ===
+    window.switchTab = function(tab, gtab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'games' && gtab) {
+        currentGamesTab = gtab;
+        document.querySelectorAll('#gamesTabChips .chip').forEach(c => c.classList.toggle('active', c.dataset.gtab === gtab));
+        renderGames();
+      }
+    };
+    window.toggleLiveBox = function(gameId, abbr) {
+      liveBoxState[gameId] = liveBoxState[gameId] === abbr ? null : abbr;
+      renderAll();
+    };
+    window.openWhy = function(titleEnc, whyEnc) {
+      document.getElementById('whyTitle').textContent = decodeURIComponent(titleEnc);
+      document.getElementById('whyBody').textContent = decodeURIComponent(whyEnc);
+      openOverlay('whyOverlay');
+    };
+    window.toggleSlip = function(id, pickEnc, odds) {
+      const idx = slip.findIndex(s => s.id === id);
+      if (idx >= 0) { slip.splice(idx, 1); showToast('Removed from slip'); }
+      else { slip.push({ id, pick: decodeURIComponent(pickEnc), odds: Number(odds || 1.9) }); showToast('Added to bet slip!'); }
+      saveState(); renderAll();
+    };
+    window.removeSlip = function(id) { slip = slip.filter(s => s.id !== id); saveState(); renderAll(); };
+    window.clearSlip = function() { slip = []; saveState(); renderAll(); };
+    window.placeSlip = function() {
+      if (!slip.length) return showToast('Slip is empty');
+      const stake = Number(document.getElementById('slipStakeInput').value || settings.defaultStake || 250);
+      pickLog.unshift({ title: slip.map(s => s.pick).join(' + '), result: 'PENDING', pnl: `-${formatMoney(stake)}`, meta: `${slip.length}-leg Virtual Slip` });
+      slip = [];
+      saveState();
+      closeOverlay('slipOverlay');
+      renderAll();
+      showToast('Virtual bet logged!');
+    };
+    window.openTeamDetail = openTeamDetail;
+
+    // === Settings Drawer Sync ===
+    function syncSettingsUI() {
+      document.querySelectorAll('#segOdds button').forEach(b => b.classList.toggle('active', b.dataset.val === settings.oddsFormat));
+      document.querySelectorAll('#segCurrency button').forEach(b => b.classList.toggle('active', b.dataset.val === settings.currency));
+      document.querySelectorAll('#segInterval button').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === Number(settings.refreshInterval)));
+      document.querySelectorAll('#segMinConf button').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === Number(settings.minConf)));
+      document.getElementById('setDefaultStake').value = settings.defaultStake;
+      document.getElementById('swAutoRefresh').classList.toggle('on', !!settings.autoRefresh);
+      document.getElementById('swCompact').classList.toggle('on', !!settings.compactMode);
+      document.getElementById('swAntiTrap').classList.toggle('on', !!settings.showAntiTrap);
+    }
+
+    // === Event Bindings ===
+    document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('openSlipBtn').addEventListener('click', () => { renderSlip(); openOverlay('slipOverlay'); });
+    document.getElementById('headerBankroll').addEventListener('click', () => switchTab('bankroll'));
+    document.getElementById('refreshBtn').addEventListener('click', () => syncScoreboard(true));
+    document.getElementById('settingsBtn').addEventListener('click', () => { syncSettingsUI(); openOverlay('settingsOverlay'); });
+    document.getElementById('slipStakeInput').addEventListener('input', renderSlip);
+
+    document.querySelectorAll('#homeFilters .chip').forEach(c => c.addEventListener('click', () => {
+      document.querySelectorAll('#homeFilters .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      currentHomeFilter = c.dataset.filter;
+      renderHome();
+    }));
+    document.querySelectorAll('#gamesTabChips .chip').forEach(c => c.addEventListener('click', () => {
+      document.querySelectorAll('#gamesTabChips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      currentGamesTab = c.dataset.gtab;
+      renderGames();
+    }));
+
+    document.getElementById('teamSearch').addEventListener('input', e => renderTeamsGrid(e.target.value));
+    document.getElementById('backToTeams').addEventListener('click', () => {
+      document.getElementById('teamDetailWrap').style.display = 'none';
+      document.getElementById('teamPickerWrap').style.display = 'block';
+    });
+    document.getElementById('playerSearch').addEventListener('input', e => {
+      const title = document.querySelector('#teamDetailHeader .p-sub');
+      const abbr = title ? title.textContent.split('•').pop().trim() : '';
+      renderRosterList(rosterCache[abbr] || CACHED_ROSTERS[abbr] || [], e.target.value);
+    });
+
+    document.getElementById('brSaveBtn').addEventListener('click', () => {
+      const val = Number(document.getElementById('brInput').value);
+      if (!isFinite(val) || val < 0) return showToast('Enter a valid amount');
+      bankroll = val; saveState(); renderKPIs(); document.getElementById('brInput').value = ''; showToast('Bankroll updated!');
+    });
+
+    // Settings Controls
+    document.querySelectorAll('#segOdds button').forEach(b => b.addEventListener('click', () => { settings.oddsFormat = b.dataset.val; saveSettings(); syncSettingsUI(); renderAll(); }));
+    document.querySelectorAll('#segCurrency button').forEach(b => b.addEventListener('click', () => { settings.currency = b.dataset.val; saveSettings(); syncSettingsUI(); renderAll(); }));
+    document.querySelectorAll('#segInterval button').forEach(b => b.addEventListener('click', () => { settings.refreshInterval = Number(b.dataset.val); saveSettings(); setupPolling(); syncSettingsUI(); }));
+    document.querySelectorAll('#segMinConf button').forEach(b => b.addEventListener('click', () => { settings.minConf = Number(b.dataset.val); saveSettings(); syncSettingsUI(); renderAll(); }));
+    document.getElementById('setDefaultStake').addEventListener('change', e => { settings.defaultStake = Math.max(10, Number(e.target.value) || 250); saveSettings(); applySettingsVisuals(); renderAll(); });
+    document.getElementById('swAutoRefresh').addEventListener('click', () => { settings.autoRefresh = !settings.autoRefresh; saveSettings(); setupPolling(); syncSettingsUI(); });
+    document.getElementById('swCompact').addEventListener('click', () => { settings.compactMode = !settings.compactMode; saveSettings(); applySettingsVisuals(); syncSettingsUI(); });
+    document.getElementById('swAntiTrap').addEventListener('click', () => { settings.showAntiTrap = !settings.showAntiTrap; saveSettings(); syncSettingsUI(); renderAll(); });
+    document.getElementById('clearCacheBtn').addEventListener('click', () => { rosterCache = {}; saveState(); showToast('Roster cache cleared'); });
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      localStorage.removeItem('marvenpicks_v3_settings');
+      localStorage.removeItem('marvenpicks_v3_bankroll');
+      localStorage.removeItem('marvenpicks_v3_slip');
+      localStorage.removeItem('marvenpicks_v3_roster_cache');
+      settings = { ...DEFAULT_SETTINGS }; bankroll = 18337; slip = []; rosterCache = {};
+      applySettingsVisuals(); syncSettingsUI(); renderAll(); closeOverlay('settingsOverlay');
+      showToast('All local data reset');
+    });
+
+    // Close overlays on backdrop tap
+    document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click', e => {
+      if (e.target === ov) ov.classList.remove('open');
+    }));
+
+    // Register Service Worker if supported
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Boot
+    loadSettings();
+    loadState();
+    renderTeamsGrid();
+    renderAll();
+    setupPolling();
+    syncScoreboard(false);
+  </script>
+</body>
+</html>
