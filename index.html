@@ -840,4 +840,407 @@
       padding: 8px 4px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.08);
       vertical-align: middle;
- 
+   <script>
+    const state = {
+      activeTab: 'sentinel',
+      oddsFormat: 'DEC', // 'DEC' | 'US'
+      currency: 'PHP',   // 'PHP' | 'USD'
+      fxRate: 58.2,
+      bankrollPHP: 25000,
+      selectedUpcomingId: null,
+      selectedLiveId: 'live-1',
+      liveViewMode: 'list', // 'list' | 'center'
+      liveFilter: 'ALL',    // 'ALL' | 'RACE' | 'BTTS' | 'AI'
+      boxTeamKey: 'home',   // 'home' | 'away'
+      boxSortBy: 'PTS',     // 'PTS' | 'COURT'
+      betFilter: 'ALL',     // 'ALL' | 'OPEN' | 'SETTLED'
+      showMarketBreakdown: false,
+      slip: [
+        { id: 'init-1', match: 'Hawks @ Magic', market: 'Apex Scout • ML', pick: 'Orlando Magic ML', odd: 2.52 }
+      ],
+      sentinelStats: {
+        upcomingWins: 34,
+        upcomingLosses: 14,
+        liveWins: 41,
+        liveLosses: 15,
+        consecutiveLosses: 0,
+        marketAccuracy: [
+          { name: 'Quarter Race to X', acc: 76.4, sample: 34 },
+          { name: 'Both Teams Score N', acc: 72.1, sample: 29 },
+          { name: 'Live O/U (No-Odds)', acc: 68.8, sample: 32 },
+          { name: 'Apex ML / Spread', acc: 70.2, sample: 47 },
+          { name: 'High-Variance Props', acc: 48.0, sample: 15 }
+        ]
+      },
+      upcomingGames: [
+        {
+          id: 'up-1',
+          league: 'NBA • REGULAR SEASON',
+          timeLabel: 'Including Overtime • Today 08:00 AM',
+          home: { code: 'ATL', name: 'Atlanta Hawks', color: '#ff4d6d', record: '18-10' },
+          away: { code: 'ORL', name: 'Orlando Magic', color: '#00f0ff', record: '17-11' },
+          w1: 1.525,
+          w2: 2.52,
+          scannedMarkets: 6,
+          rejectedMarkets: [
+            { market: '1Q Total Over 61.5', reason: 'Rejected: Top-6 perimeter defense on both sides; high first-quarter variance.' },
+            { market: 'Away Team Total Over 114.5', reason: 'Rejected: Back-to-back road travel lowers late-game shot efficiency.' }
+          ],
+          sharpPicks: [
+            {
+              ai: 'APEX SCOUT',
+              market: 'MONEYLINE VALUE (NO-HYPE)',
+              selection: 'Orlando Magic ML @ 2.52',
+              conf: 'HIGH EDGE • +6.4% EV',
+              rationale: 'Half-court defensive rating and offensive rebound edge neutralize pace; market overprices public home streak.'
+            },
+            {
+              ai: 'APEX SCOUT',
+              market: 'GAME TOTAL DISCIPLINE',
+              selection: 'Under 219.5 Total Points',
+              conf: 'STD EDGE • 1.0u',
+              rationale: 'Both clubs rank bottom-10 in transition possessions per 48 minutes over their last 10 outings.'
+            }
+          ]
+        },
+        {
+          id: 'up-2',
+          league: 'NBA • REGULAR SEASON',
+          timeLabel: 'Including Overtime • Today 07:00 AM',
+          home: { code: 'CHA', name: 'Charlotte Hornets', color: '#00f0ff', record: '11-17' },
+          away: { code: 'POR', name: 'Portland Trail Blazers', color: '#ff4d6d', record: '13-15' },
+          w1: 2.496,
+          w2: 1.536,
+          scannedMarkets: 5,
+          rejectedMarkets: [
+            { market: 'Home Moneyline W1', reason: 'Rejected: Turnover rate spike in clutch minutes; poor perimeter spacing.' }
+          ],
+          sharpPicks: [
+            {
+              ai: 'APEX SCOUT',
+              market: 'SPREAD / TEMPO SCAN',
+              selection: 'Portland Trail Blazers -4.5',
+              conf: 'STD EDGE • 1.0u',
+              rationale: 'Superior paint creation and free-throw rate advantage against foul-prone frontcourt.'
+            }
+          ]
+        },
+        {
+          id: 'up-3',
+          league: 'NBA • REGULAR SEASON',
+          timeLabel: 'Including Overtime • Today 09:00 AM',
+          home: { code: 'DAL', name: 'Dallas Mavericks', color: '#c084fc', record: '19-9' },
+          away: { code: 'CHI', name: 'Chicago Bulls', color: '#ff4d6d', record: '12-16' },
+          w1: 1.38,
+          w2: 3.15,
+          scannedMarkets: 6,
+          rejectedMarkets: [
+            { market: 'Dallas -9.5 Spread', reason: 'Rejected: Heavy public favorite tax; late-4Q bench rotation risk.' },
+            { market: 'Bulls Team Total Under', reason: 'Rejected: High three-point shot volume creates variance.' }
+          ],
+          sharpPicks: [
+            {
+              ai: 'SENTINEL / APEX',
+              market: 'DISCIPLINE FILTER',
+              selection: 'PASS / NO BET ON SIDES',
+              conf: '0u DISCIPLINE PASS',
+              rationale: 'No clean quantitative edge after subtracting public juice and late-game rotation noise.'
+            }
+          ]
+        }
+      ],
+      liveGames: [
+        {
+          id: 'live-1',
+          league: 'NBA • LIVE BROADCAST',
+          quarter: 'Q3',
+          secondsElapsed: 1586, // 26:26
+          isTimeout: false,
+          blowout: false,
+          qBreakdown: ['28-26', '31-29', '16-14'],
+          home: {
+            code: 'BOS',
+            name: 'Boston Celtics',
+            color: '#10ff9d',
+            score: 75,
+            run: '8-0',
+            wOdd: 1.44,
+            players: [
+              { name: 'J. Tatum', pts: 24, reb: 7, ast: 5, min: 25, fouls: 2, onCourt: true, hot: true, l10Pts: [29,22,31,19,27,25,21,33,24,28], l10Reb: [8,6,9,7,8,5,7,10,6,8], l10Ast: [5,6,4,7,5,4,6,5,5,6] },
+              { name: 'J. Brown', pts: 19, reb: 5, ast: 3, min: 24, fouls: 3, onCourt: true, hot: false, l10Pts: [24,18,21,26,17,22,20,25,19,23], l10Reb: [6,5,4,7,5,6,5,4,5,6], l10Ast: [3,4,3,2,4,3,5,3,3,4] },
+              { name: 'D. White', pts: 12, reb: 4, ast: 6, min: 23, fouls: 1, onCourt: true, hot: true, l10Pts: [15,11,14,16,10,13,12,17,14,12], l10Reb: [4,3,5,4,3,4,4,5,3,4], l10Ast: [6,5,7,5,6,5,6,7,5,6] },
+              { name: 'J. Holiday', pts: 9, reb: 4, ast: 4, min: 21, fouls: 2, onCourt: true, hot: false, l10Pts: [12,10,14,9,11,13,8,12,10,11], l10Reb: [4,5,3,4,4,3,5,4,4,3], l10Ast: [4,5,3,4,5,4,3,5,4,4] },
+              { name: 'A. Horford', pts: 8, reb: 6, ast: 2, min: 18, fouls: 4, onCourt: true, hot: false, l10Pts: [9,7,10,6,8,11,7,9,8,6], l10Reb: [7,6,8,5,6,7,6,8,5,6], l10Ast: [2,3,2,2,3,2,1,2,3,2] },
+              { name: 'P. Pritchard', pts: 8, reb: 2, ast: 3, min: 14, fouls: 1, onCourt: false, hot: false, l10Pts: [11,8,13,9,12,7,10,14,9,11], l10Reb: [2,3,2,1,2,3,2,2,3,2], l10Ast: [3,4,2,3,4,2,3,4,3,3] }
+            ]
+          },
+          away: {
+            code: 'NYK',
+            name: 'New York Knicks',
+            color: '#00f0ff',
+            score: 69,
+            run: '0-8',
+            wOdd: 2.75,
+            players: [
+              { name: 'J. Brunson', pts: 23, reb: 3, ast: 7, min: 26, fouls: 2, onCourt: true, hot: false, l10Pts: [28,25,21,30,24,26,22,29,27,24], l10Reb: [3,4,3,2,4,3,3,4,2,3], l10Ast: [7,8,6,7,6,8,7,6,7,8] },
+              { name: 'K. Towns', pts: 18, reb: 9, ast: 2, min: 25, fouls: 3, onCourt: true, hot: false, l10Pts: [22,19,24,17,21,20,18,23,21,19], l10Reb: [10,9,11,8,10,9,8,11,9,10], l10Ast: [2,3,2,1,2,3,2,2,3,2] },
+              { name: 'M. Bridges', pts: 13, reb: 3, ast: 3, min: 24, fouls: 1, onCourt: true, hot: false, l10Pts: [16,14,12,17,15,13,14,16,12,15], l10Reb: [3,4,3,4,2,3,3,4,3,3], l10Ast: [3,3,4,2,3,4,3,3,4,3] },
+              { name: 'O. Anunoby', pts: 9, reb: 4, ast: 1, min: 22, fouls: 4, onCourt: true, hot: false, l10Pts: [14,11,13,10,12,15,9,12,11,13], l10Reb: [5,4,5,3,4,5,4,4,5,4], l10Ast: [2,1,2,1,2,1,2,1,2,1] },
+              { name: 'J. Hart', pts: 6, reb: 7, ast: 4, min: 19, fouls: 2, onCourt: true, hot: false, l10Pts: [10,8,11,7,9,12,8,10,7,9], l10Reb: [8,7,9,6,8,7,8,9,7,8], l10Ast: [5,4,5,3,4,5,4,4,5,4] }
+            ]
+          },
+          bttsLines: [
+            { line: 80, yesOdd: 1.48, noOdd: 2.55, aiPick: 'YES' },
+            { line: 85, yesOdd: 1.92, noOdd: 1.84, aiPick: 'NO' },
+            { line: 90, yesOdd: 2.65, noOdd: 1.45, aiPick: 'NO' },
+            { line: 95, yesOdd: 3.80, noOdd: 1.24, aiPick: 'NO' }
+          ]
+        },
+        {
+          id: 'live-2',
+          league: 'NBA • LIVE BROADCAST',
+          quarter: 'Q4',
+          secondsElapsed: 2440, // 40:40
+          isTimeout: true,
+          blowout: true,
+          qBreakdown: ['35-21', '32-19', '29-22', '12-10'],
+          home: {
+            code: 'OKC',
+            name: 'Oklahoma City Thunder',
+            color: '#ffd24c',
+            score: 108,
+            run: '4-2',
+            wOdd: 1.06,
+            players: [
+              { name: 'S. Gilgeous-Alex.', pts: 27, reb: 5, ast: 6, min: 24, fouls: 1, onCourt: false, hot: true, l10Pts: [32,29,34,28,31,30,27,35,31,29], l10Reb: [5,6,5,4,6,5,5,6,5,5], l10Ast: [6,7,6,5,7,6,6,7,6,6] },
+              { name: 'J. Williams', pts: 20, reb: 5, ast: 5, min: 23, fouls: 2, onCourt: false, hot: false, l10Pts: [21,19,22,18,20,21,19,23,20,18], l10Reb: [5,4,6,5,5,4,5,6,4,5], l10Ast: [5,4,6,5,5,5,4,5,5,4] },
+              { name: 'I. Joe', pts: 15, reb: 3, ast: 2, min: 19, fouls: 1, onCourt: true, hot: true, l10Pts: [12,14,11,16,13,10,14,15,12,11], l10Reb: [3,2,3,4,2,3,3,2,3,2], l10Ast: [2,2,1,2,2,1,2,2,1,2] }
+            ]
+          },
+          away: {
+            code: 'UTA',
+            name: 'Utah Jazz',
+            color: '#c084fc',
+            score: 72,
+            run: '2-4',
+            wOdd: 9.40,
+            players: [
+              { name: 'L. Markkanen', pts: 19, reb: 6, ast: 2, min: 25, fouls: 3, onCourt: false, hot: false, l10Pts: [23,21,20,24,18,22,21,25,19,22], l10Reb: [6,7,5,6,7,6,5,7,6,6], l10Ast: [2,2,1,2,2,1,2,2,1,2] },
+              { name: 'K. George', pts: 14, reb: 3, ast: 5, min: 24, fouls: 2, onCourt: true, hot: false, l10Pts: [17,15,18,13,16,14,15,19,14,16], l10Reb: [3,4,3,2,3,4,3,3,4,3], l10Ast: [5,6,5,4,6,5,5,6,4,5] }
+            ]
+          },
+          bttsLines: [
+            { line: 80, yesOdd: 1.35, noOdd: 2.95, aiPick: 'NO' },
+            { line: 85, yesOdd: 1.85, noOdd: 1.90, aiPick: 'NO' },
+            { line: 90, yesOdd: 2.50, noOdd: 1.50, aiPick: 'NO' },
+            { line: 95, yesOdd: 3.40, noOdd: 1.28, aiPick: 'NO' }
+          ]
+        }
+      ],
+      tickets: [
+        {
+          id: '#MP-8492',
+          stakePHP: 1000,
+          combinedOdd: 3.63,
+          legs: [
+            { label: 'Orlando Magic ML @ 2.52', status: 'PENDING', odd: 2.52 },
+            { label: 'BOS vs NYK — Q3 Race to 80 (BOS) @ 1.44', status: 'PENDING', odd: 1.44 }
+          ]
+        },
+        {
+          id: '#MP-8477',
+          stakePHP: 1500,
+          combinedOdd: 2.15,
+          legs: [
+            { label: 'Thunder -6.5 1H @ 1.45', status: 'WIN', odd: 1.45 },
+            { label: 'J. Tatum 20+ PTS @ 1.48', status: 'WIN', odd: 1.48 }
+          ]
+        }
+      ]
+    };
+
+    function formatOdd(decOdd) {
+      if (state.oddsFormat === 'DEC') return Number(decOdd).toFixed(2);
+      if (decOdd >= 2.0) return '+' + Math.round((decOdd - 1) * 100);
+      return '-' + Math.round(100 / (decOdd - 1));
+    }
+
+    function formatMoney(phpAmount) {
+      if (state.currency === 'PHP') {
+        return '₱' + Number(phpAmount).toLocaleString('en-PH', { maximumFractionDigits: 0 });
+      }
+      const usd = Number(phpAmount) / state.fxRate;
+      return '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatClockMMSS(totalSec) {
+      const mm = Math.floor(totalSec / 60);
+      const ss = totalSec % 60;
+      return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    }
+
+    function getSentinelStatus() {
+      if (state.sentinelStats.consecutiveLosses >= 3) {
+        return { label: 'COOLDOWN LOCK', cls: 'status-cooldown', unitAdvice: '0.0u STRICT PASS (3-Loss Circuit Breaker)' };
+      }
+      if (state.sentinelStats.consecutiveLosses === 2) {
+        return { label: 'CALIBRATING', cls: 'status-calibrating', unitAdvice: '0.5u REDUCED LEAN (Watch Streak)' };
+      }
+      return { label: 'OPTIMAL ENGINE', cls: 'status-optimal', unitAdvice: '1.0u STD / 1.5u MAX SHARP EDGE' };
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      if (tabName === 'upcoming') state.selectedUpcomingId = null;
+      if (tabName === 'live') state.liveViewMode = 'list';
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      renderApp();
+    }
+
+    function renderApp() {
+      const main = document.getElementById('appMain');
+      document.getElementById('oddsToggleBtn').textContent = state.oddsFormat;
+      document.getElementById('currToggleBtn').textContent = state.currency;
+      document.getElementById('slipCountBadge').textContent = state.slip.length;
+
+      if (state.activeTab === 'sentinel') {
+        main.innerHTML = renderSentinelTab();
+      } else if (state.activeTab === 'upcoming') {
+        main.innerHTML = state.selectedUpcomingId ? renderUpcomingDetail() : renderUpcomingList();
+      } else if (state.activeTab === 'live') {
+        main.innerHTML = state.liveViewMode === 'center' ? renderLiveMatchCenter() : renderLiveList();
+      } else if (state.activeTab === 'bets') {
+        main.innerHTML = renderMyBetsTab();
+      }
+    }
+
+    function renderSentinelTab() {
+      const s = state.sentinelStats;
+      const upTotal = s.upcomingWins + s.upcomingLosses;
+      const upRate = upTotal ? ((s.upcomingWins / upTotal) * 100).toFixed(1) : '0.0';
+      const liveTotal = s.liveWins + s.liveLosses;
+      const liveRate = liveTotal ? ((s.liveWins / liveTotal) * 100).toFixed(1) : '0.0';
+      const overallRate = (((s.upcomingWins + s.liveWins) / (upTotal + liveTotal)) * 100).toFixed(1);
+      const st = getSentinelStatus();
+
+      return `
+        <section class="glass-card sentinel-hero">
+          <div class="section-kicker">
+            <span class="glow-gold">SENTINEL AI • SYSTEM AUDITOR</span>
+            <span class="status-badge ${st.cls}">${st.label}</span>
+          </div>
+          <h1 class="section-heading">Zero-Emotion Discipline & Accuracy Hub</h1>
+          <p class="section-desc">Separates pre-game edge from real-time game-state execution. Enforces circuit breakers when variance spikes.</p>
+
+          <div class="kpi-grid-3">
+            <div class="kpi-box">
+              <div class="kpi-label">COMBINED ACC</div>
+              <div class="kpi-val mono glow-gold">${overallRate}%</div>
+              <div class="kpi-sub mono">${s.upcomingWins + s.liveWins}W - ${s.upcomingLosses + s.liveLosses}L</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">APEX SCOUT</div>
+              <div class="kpi-val mono glow-cyan">${upRate}%</div>
+              <div class="kpi-sub mono">${s.upcomingWins}W - ${s.upcomingLosses}L</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">LIVE SURGEON</div>
+              <div class="kpi-val mono glow-emerald">${liveRate}%</div>
+              <div class="kpi-sub mono">${s.liveWins}W - ${s.liveLosses}L</div>
+            </div>
+          </div>
+
+          <div class="ai-pick-card" style="margin-top:10px;">
+            <div class="row-between">
+              <span class="small muted">UNIT DISCIPLINE ADVISOR</span>
+              <span class="mono small glow-gold">${st.unitAdvice}</span>
+            </div>
+            <div class="row-between" style="margin-top:6px;">
+              <span class="small muted">BANKROLL LEDGER</span>
+              <span class="mono" style="font-weight:800;">${formatMoney(state.bankrollPHP)}</span>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button class="btn-primary" onclick="simulateAutoGrade(true)">⚡ Simulate Win (+1.0u)</button>
+            <button class="btn-secondary" onclick="simulateAutoGrade(false)">⚠ Simulate Loss (-1.0u)</button>
+          </div>
+          <div class="action-row" style="margin-top:6px;">
+            <button class="btn-secondary" onclick="toggleMarketBreakdown()">
+              ${state.showMarketBreakdown ? 'Hide Market Accuracy' : 'Market Accuracy Breakdown'}
+            </button>
+          </div>
+
+          ${state.showMarketBreakdown ? `
+            <div style="margin-top:12px;">
+              <div class="section-kicker"><span class="glow-violet">MARKET-BY-MARKET ACCURACY</span></div>
+              ${s.marketAccuracy.map(m => `
+                <div class="ai-pick-card">
+                  <div class="row-between">
+                    <span style="font-weight:700;font-size:12.5px;">${m.name}</span>
+                    <span class="mono ${m.acc >= 68 ? 'glow-emerald' : m.acc < 55 ? 'glow-crimson' : 'glow-gold'}" style="font-weight:800;">${m.acc.toFixed(1)}%</span>
+                  </div>
+                  <div class="small muted mono" style="margin-top:2px;">Sample: ${m.sample} graded signals • ${m.acc >= 68 ? 'APPROVED TIER' : m.acc < 55 ? 'RESTRICTED' : 'MONITOR'}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </section>
+
+        <section class="glass-card">
+          <div class="section-kicker"><span class="glow-cyan">TRI-AI PERSONA MATRIX</span></div>
+          <div class="ai-pick-card sharp-cyan">
+            <div class="pick-header">
+              <span class="pick-market glow-cyan">APEX SCOUT • UPCOMING</span>
+              <span class="mono small muted">NO-HYPE SCANNER</span>
+            </div>
+            <div class="pick-selection">Ruthless Variance Rejection</div>
+            <div class="pick-rationale">Scans moneyline, spread, totals, and player props; discards noisy lines and outputs PASS when edge is thin.</div>
+          </div>
+          <div class="ai-pick-card sharp-emerald">
+            <div class="pick-header">
+              <span class="pick-market glow-emerald">HIGH-IQ LIVE AI • IN-PLAY</span>
+              <span class="mono small muted">4-GATE GAME STATE</span>
+            </div>
+            <div class="pick-selection">Zero Odds Bias • Pace & Run Lock</div>
+            <div class="pick-rationale">Reads live score deltas, clock time, timeouts, and blowout garbage time without chasing bookmaker favorites.</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderUpcomingList() {
+      return `
+        <section class="glass-card" style="border-color:rgba(0,240,255,0.32);">
+          <div class="section-kicker">
+            <span class="glow-cyan">APEX SCOUT • UPCOMING SLATE</span>
+            <span class="mono small muted">${state.upcomingGames.length} GAMES</span>
+          </div>
+          <h1 class="section-heading">Tap Any Matchup for AI Breakdown</h1>
+          <p class="section-desc">Clean slate view first. Tap a game to reveal logos, Apex Scout sharp picks, and rejected markets.</p>
+        </section>
+
+        ${state.upcomingGames.map(g => `
+          <article class="match-card upcoming-card" onclick="openUpcomingDetail('${g.id}')">
+            <div class="match-top-meta">
+              <span class="glow-cyan">${g.league}</span>
+              <span class="mono">${g.sharpPicks.length} SHARP • ${g.rejectedMarkets.length} REJ</span>
+            </div>
+            <div class="teams-vs-row">
+              <div class="team-side" onclick="event.stopPropagation(); openTeamRosterDrawer('${g.home.code}')">
+                <div class="team-logo-badge" style="background:${g.home.color}22;color:${g.home.color};border-color:${g.home.color}66;">${g.home.code}</div>
+                <div>
+                  <div class="team-name-label">${g.home.name}</div>
+                  <div class="team-sub-label mono">${g.home.record}</div>
+                </div>
+              </div>
+              <div class="center-vs-box">
+                <div class="vs-text display-font">VS</div>
+              </div>
+              <div class="team-side away" onclick="event.stopPropagation(); openTeamRosterDrawer('${g.away.code}')">
+                <div>
+                  <div class="team-name-label">${g.away.name}</div>
+                  <div class="team-sub-label mono">${g.away.record}</div>
+    
